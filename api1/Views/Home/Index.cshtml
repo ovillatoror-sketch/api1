@@ -1,0 +1,135 @@
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>APIs - Panel</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; margin: 20px; }
+        section { border: 1px solid #ddd; padding: 16px; margin-bottom: 16px; border-radius: 6px; }
+        label { display: inline-block; width: 120px; }
+        input, button { padding: 6px; margin: 4px 0; }
+        pre { background:#f6f6f6; padding:10px; overflow:auto; }
+    </style>
+</head>
+<body>
+    <h1>Panel de APIs</h1>
+
+    <section id="empleados">
+        <h2>Empleados</h2>
+        <button onclick="listarEmpleados()">Listar Empleados</button>
+        <div id="listaEmpleados"></div>
+
+        <h3>Crear Empleado</h3>
+        <form id="formEmpleado" onsubmit="crearEmpleado(event)">
+            <label>Nombre</label><input type="text" id="empNombre" required /><br />
+            <label>Salario</label><input type="number" id="empSalario" step="0.01" required /><br />
+            <button type="submit">Crear</button>
+        </form>
+        <div id="resultEmpleado"></div>
+    </section>
+
+    <section id="asociados">
+        <h2>Asociados</h2>
+        <button onclick="listarAsociados()">Listar Asociados</button>
+        <div id="listaAsociados"></div>
+
+        <h3>Crear Asociado</h3>
+        <form id="formAsociado" onsubmit="crearAsociado(event)">
+            <label>IdEmpleado (opcional)</label><input type="number" id="asoIdEmpleado" /><br />
+            <button type="submit">Crear</button>
+        </form>
+        <div id="resultAsociado"></div>
+    </section>
+
+    <section id="planilla">
+        <h2>Planilla</h2>
+        <form id="formPlanilla" onsubmit="crearPlanilla(event)">
+            <label>Fecha</label><input type="date" id="planillaFecha" required />
+            <button type="submit">Crear planilla (SP)</button>
+        </form>
+        <div id="resultPlanilla"></div>
+    </section>
+
+    <section>
+        <h2>Consola</h2>
+        <pre id="console"></pre>
+    </section>
+
+    <script>
+        const apiBase = window.location.origin + '/api';
+
+        function write(msg) {
+            const c = document.getElementById('console');
+            c.textContent = new Date().toLocaleTimeString() + ' - ' + msg + '\n' + c.textContent;
+        }
+
+        async function listarEmpleados() {
+            try {
+                const res = await fetch(apiBase + '/Empleados');
+                const data = await res.json();
+                document.getElementById('listaEmpleados').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                write('Listado de empleados obtenido.');
+            } catch (err) { write('Error listarEmpleados: ' + err); }
+        }
+
+        async function crearEmpleado(e) {
+            e.preventDefault();
+            const nombre = document.getElementById('empNombre').value;
+            const salario = parseFloat(document.getElementById('empSalario').value);
+            const body = { Nombre: nombre, Salario: salario };
+            try {
+                const res = await fetch(apiBase + '/Empleados', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+                const data = await res.json();
+                document.getElementById('resultEmpleado').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                write('Empleado creado: ' + (data?.IdEmpleado ?? JSON.stringify(data)));
+                listarEmpleados();
+            } catch (err) { write('Error crearEmpleado: ' + err); }
+        }
+
+        async function listarAsociados() {
+            try {
+                const res = await fetch(apiBase + '/Asociados');
+                const data = await res.json();
+                document.getElementById('listaAsociados').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                write('Listado de asociados obtenido.');
+            } catch (err) { write('Error listarAsociados: ' + err); }
+        }
+
+        async function crearAsociado(e) {
+            e.preventDefault();
+            const idEmp = document.getElementById('asoIdEmpleado').value || null;
+            const body = { IdEmpleado: idEmp ? parseInt(idEmp) : null };
+            try {
+                const res = await fetch(apiBase + '/Asociados', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+                const data = await res.json();
+                document.getElementById('resultAsociado').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                write('Asociado creado: ' + (data?.IdAsociado ?? JSON.stringify(data)));
+                listarAsociados();
+            } catch (err) { write('Error crearAsociado: ' + err); }
+        }
+
+        async function crearPlanilla(e) {
+            e.preventDefault();
+            const fecha = document.getElementById('planillaFecha').value;
+            if (!fecha) return write('Seleccione una fecha');
+            // convert to ISO date
+            const iso = new Date(fecha).toISOString();
+            const body = { Fecha: iso };
+            try {
+                const res = await fetch(apiBase + '/Planilla/crearPlanilla', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+                const data = await res.json();
+                document.getElementById('resultPlanilla').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                write('Planilla creada Id: ' + (data?.IdPlanilla ?? JSON.stringify(data)));
+            } catch (err) { write('Error crearPlanilla: ' + err); }
+        }
+
+        // inicializar listas
+        listarEmpleados();
+        listarAsociados();
+    </script>
+</body>
+</html>
